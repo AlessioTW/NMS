@@ -4,8 +4,7 @@ Our MATLAB version of Jump-Switch-Flow (JSF), the hybrid simulator of Germano et
 J. Math. Biol. 92:93. We compare it with HRSSA, RSSA, the Gillespie direct method (SSA),
 tau-leaping and the ODE.
 
-In JSF a species is discrete up to a threshold Omega and continuous above it. HRSSA chooses
-for each reaction: the slow ones are stochastic, the fast ones are solved as an ODE.
+In JSF a species is discrete up to a threshold Omega and continuous above it. HRSSA works on the reactions instead. It simulates the slow ones with RSSA and solves the fast ones as an ODE.
 
 ## Folders
 
