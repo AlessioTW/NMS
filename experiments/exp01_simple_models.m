@@ -17,10 +17,6 @@ nrun = 5000;
 models = {'birth', 'death', 'lotka_volterra', 'multiscale'};
 T = [15, 30, 6, 0.275];              % last time
 step = [0.01, 0.01, 0.01, 1e-4];     % step of tau-leaping, JSF and HRSSA
-stats = {@(tr, in) min([tr.t(tr.X(1, :) >= 50), NaN]), ...
-         @(tr, in) in.t_extinct(1), ...
-         @(tr, in) in.t_extinct(2), ...
-         @(tr, in) in.t_extinct(1)};
 names = {'time to reach X = 50', 'time of extinction', 'extinction of the predators', ...
          'time of extinction of X'};
 
@@ -54,16 +50,31 @@ for k = 1:nk
         o.tau = step(k);
         o.Omega = meths{j, 3};
         % (every method has its own seeds: 1e5 + 1, 2e5 + 1 and so on)
-        S = run_ensemble(meths{j, 2}, model, o, nrun, 1 + 1e5 * j, ...
-                         @(tr, in) struct('v', stats{k}(tr, in), 'cpu', in.cpu));
-        v(:, j, k) = [S.v];
+        switch models{k}
+            case {'birth', 'death'}
+                S = run_ensemble(meths{j, 2}, model, o, nrun, 1 + 1e5 * j, ...
+                                 @summary_stats_bd);
+                if strcmp(models{k}, 'birth')
+                    v(:, j, k) = [S.time_to_50];
+                else
+                    v(:, j, k) = [S.time_extinct];
+                end
+            case 'lotka_volterra'
+                S = run_ensemble(meths{j, 2}, model, o, nrun, 1 + 1e5 * j, ...
+                                 @(tr, in) struct('v', in.t_extinct(2), 'cpu', in.cpu));
+                v(:, j, k) = [S.v];
+            case 'multiscale'
+                S = run_ensemble(meths{j, 2}, model, o, nrun, 1 + 1e5 * j, ...
+                                 @(tr, in) struct('v', in.t_extinct(1), 'cpu', in.cpu));
+                v(:, j, k) = [S.v];
+        end
         x = v(~isnan(v(:, j, k)), j, k);
         share(j, k) = numel(x) / nrun;   % in x we have only the runs with a number
         cpu(j, k) = mean([S.cpu]);
         if j == 1
             x_ssa = x;
         else
-            r = compare_samples(x_ssa, x);
+            r = compare_distributions(x_ssa, x);
             ks_D(j, k) = r.ks_D;
             ks_p(j, k) = r.ks_p;
         end

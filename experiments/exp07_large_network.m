@@ -39,7 +39,7 @@ for a = 1:2
     for i = 1:ns
         n = sizes(i);
         m = n * (n - 1);
-        model = network(n, x0s(a));
+        model = model_fully_connected(n, x0s(a), 1);
         fprintf('\n%d species, %d reactions, x0 = %d\n', n, m, x0s(a));
         for j = 1:nm
             o = hrssa_default_opts(model);
@@ -115,15 +115,3 @@ for a = 1:2
     grid on
 end
 exportgraphics(gcf, 'results/exp07.png');
-
-
-function model = network(n, x0)
-% S_i -> S_j for every i ~= j, rate S_i
-[dst, src] = find(~eye(n));          % one reaction for each pair, src(r) -> dst(r)
-m = numel(src);
-eta_minus = full(sparse(src, 1:m, 1, n, m));
-eta_plus  = full(sparse(dst, 1:m, 1, n, m));
-J = eta_minus';                      % the rate of r is linear in S_src(r)
-model = make_model('network', compose('S%d', 1:n), eta_minus, eta_plus, ...
-                   @(t, V, p) V(src), @(t, V, p) J, struct(), x0 * ones(n, 1), [0 1]);
-end

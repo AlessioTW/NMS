@@ -16,9 +16,11 @@ function r = compare_distributions(a, b)
 %       .n_valid_a    number of a's finite observations
 %       .n_valid_b    number of b's finite observations
 arguments
-    a (:,1) double
-    b (:,1) double
+    a double
+    b double
 end
+a = a(:);
+b = b(:);
 
 p_ext_a = mean(~isnan(a));
 p_ext_b = mean(~isnan(b));
@@ -40,6 +42,8 @@ if isempty(a_val) || isempty(b_val)
     r.ks_p         = NaN;
     r.ks_h         = false;
     r.wasserstein1 = NaN;
+    r.ks_D         = NaN;
+    r.w1           = NaN;
     return;
 end
 
@@ -47,6 +51,7 @@ end
 r.ks_stat = ks2stat;
 r.ks_p    = p;
 r.ks_h    = logical(h);
+r.ks_D    = ks2stat;
 
 % Wasserstein-1 distance
 z = sort([a_val; b_val]);
@@ -58,5 +63,6 @@ else
     Fa = sum(a_val' <= z_mid, 2) / numel(a_val);
     Fb = sum(b_val' <= z_mid, 2) / numel(b_val);
     r.wasserstein1 = sum(abs(Fa - Fb) .* dz);
+    r.w1 = r.wasserstein1;
 end
 end

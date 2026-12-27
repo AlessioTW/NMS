@@ -88,12 +88,12 @@ for i = 1:ns
             t_ext_ssa = t_ext;
         else
             p_class(j, i) = class_test(n_ssa, n_j);
-            r = compare_samples(peak_ssa, peak);
+            r = compare_distributions(peak_ssa, peak);
             D_peak(j, i) = r.ks_D;
             p_peak(j, i) = r.ks_p;
             % with 90 days of immunity no epidemic fades out: nothing to compare
             if n_ssa(2) > 0 && n_j(2) > 0
-                r = compare_samples(t_ext_ssa, t_ext);
+                r = compare_distributions(t_ext_ssa, t_ext);
                 D_ext(j, i) = r.ks_D;
                 p_ext(j, i) = r.ks_p;
             end

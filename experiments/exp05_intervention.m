@@ -8,7 +8,7 @@
 %   The process has no memory, a run can start again from any state
 %   (test_restart_same_distribution checks it for JSF).
 %   The ODE never reaches I = 0: for it we also report the share of runs with I < 1.
-%   Saves results/exp05.mat and results/exp05.png
+%   Saves results/exp05.mat and figures exp05.png and exp05_trajectories.png
 
 setup_paths();
 
@@ -76,6 +76,33 @@ legend('Location', 'best');
 grid on
 exportgraphics(gcf, 'results/exp05.png');
 
+% representative trajectories after the intervention (only SSA and JSF)
+alpha_plot = 0.70;
+ntraj_plot = min(30, n);
+figure('Position', [100 100 1000 650]);
+tiledlayout(1, 2, 'TileSpacing', 'compact');
+
+for j = 1:2
+    if j == 1
+        simfun = @ssa_direct;
+        label = 'SSA';
+        popts = struct();
+    else
+        simfun = @jsf_simulate;
+        label = 'JSF';
+        popts = sirs_methods({'JSF'}).opts;
+    end
+
+    m = model;
+    m.p.beta = alpha_plot * model.p.beta;
+    trajs = continue_trajectories(simfun, m, popts, X0(:, 1:ntraj_plot), ...
+                                  t_end - t_change, 2e5 + j * 1000);
+
+    nexttile;
+    plot_trajectories(trajs, m, popts);
+    title(sprintf('%s, \\beta reduced by %d%%', label, round(100*(1-alpha_plot))));
+end
+exportgraphics(gcf, 'results/exp05_trajectories.png');
 
 function I_end = continue_runs(simfun, model, opts, X0, days, seed0)
 % one run of "days" days from each column of X0, infected at the end (1 x n)
@@ -90,5 +117,21 @@ parfor k = 1:n
     o.seed = seed0 + k;
     [~, info] = simfun(m, o);
     I_end(k) = info.x_end(2);
+end
+end
+
+function trajs = continue_trajectories(simfun, model, opts, X0, days, seed0)
+%CONTINUE_TRAJECTORIES Run representative continuations for plot_trajectories.
+n = size(X0, 2);
+trajs = repmat(struct('t', [], 'X', [], 'regime', []), 1, n);
+parfor k = 1:n
+    m = model;
+    m.x0 = X0(:, k);
+    m.tspan = [0 days];
+    o = opts;
+    o.tout = 0:2:days;
+    o.seed = seed0 + k;
+    [traj, ~] = simfun(m, o);
+    trajs(k) = traj;
 end
 end

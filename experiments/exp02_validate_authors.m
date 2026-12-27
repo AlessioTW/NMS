@@ -5,7 +5,7 @@
 %       python validation/run_authors_jsf.py
 %   Birth-death: extinction time. SIRS: share of early extinctions, then value and time of
 %   the peak of the runs with an epidemic. KS test and Wasserstein-1 distance
-%   (compare_samples).
+%   (compare_distributions).
 %   Saves results/exp02.mat
 
 setup_paths();
@@ -33,12 +33,12 @@ py_bd = readtable('validation/out/bd_death_exact.csv');
 py_sirs = readtable('validation/out/sirs_exact.csv');
 
 % comparison
-bd_text = compare_samples([S_bd.t_ext], py_bd.t_extinct);
+bd_text = compare_distributions([S_bd.t_ext], py_bd.t_extinct);
 ours = ~strcmp({S_sirs.outcome}, 'early');     % runs with an epidemic
 theirs = py_sirs.peak_value >= 50;   % same limit we use in summary_stats_sirs
 early = [mean(~ours), mean(~theirs)];
-sirs_peak = compare_samples([S_sirs(ours).peak_value], py_sirs.peak_value(theirs));
-sirs_peak_time = compare_samples([S_sirs(ours).peak_time], py_sirs.peak_time(theirs));
+sirs_peak = compare_distributions([S_sirs(ours).peak_value], py_sirs.peak_value(theirs));
+sirs_peak_time = compare_distributions([S_sirs(ours).peak_time], py_sirs.peak_time(theirs));
 fprintf('birth-death, extinction time: KS D %.3f, p %.3f\n', bd_text.ks_D, bd_text.ks_p);
 fprintf('SIRS, early extinctions:      ours %.3f, theirs %.3f\n', early);
 fprintf('SIRS, value of the peak:      KS D %.3f, p %.3f\n', sirs_peak.ks_D, sirs_peak.ks_p);
