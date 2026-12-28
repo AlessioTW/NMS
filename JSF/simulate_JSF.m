@@ -31,18 +31,12 @@ function [t_hist, V_hist, V_tout] = simulate_JSF(model)
     end
 
     is_flowing = (V0 > Omega);
-
     V = double(V0);
     V(~is_flowing) = round(V(~is_flowing));
 
-    % Initial classification of jump reactions:
-    % R_J = { r_k | exists i s.t. V_i in V_J and (eta_{ik} ~= 0 or dlambda_k/dV_i ~= 0) }
+    % Initial classification of jump reactions
     dlam_init = dlambda_fn(t, V, p); % m x n
-    if any(~is_flowing)
-        is_jump_rxn = any((eta(~is_flowing, :) ~= 0) | (dlam_init(:, ~is_flowing).' ~= 0), 1);
-    else
-        is_jump_rxn = false(1, m);
-    end
+    is_jump_rxn = jsf_partition(eta, dlam_init, is_flowing);
 
     J = inf(1, m);
     num_jump_rxns = sum(is_jump_rxn);
@@ -66,7 +60,7 @@ function [t_hist, V_hist, V_tout] = simulate_JSF(model)
 
         dt = min(dt_max, T_end - t);
 
-        % Step 2: Evaluate propensities and derivatives with (t, V, p)
+        % Step 2: Evaluate propensities, flow rates, and Jacobian drift
         lam = lambda_fn(t, V, p);
         lam = lam(:).';
         lam_F = lam(~is_jump_rxn);
@@ -75,93 +69,17 @@ function [t_hist, V_hist, V_tout] = simulate_JSF(model)
         n_VF = sum(is_flowing);
         n_RJ = sum(is_jump_rxn);
 
-        if n_VF > 0
-            if ~isempty(lam_F)
-                eta_FF = eta(is_flowing, ~is_jump_rxn);
-                dVF_dt = eta_FF * lam_F.';
-            else
-                dVF_dt = zeros(n_VF, 1);
-            end
-        else
-            dVF_dt = zeros(0, 1);
-        end
+        dVF_dt = jsf_flow_rate(eta, lam_F, is_flowing, is_jump_rxn);
 
-        % Evaluate Jacobian (used for beta and reaction reclassification if needed)
         dlam_full = dlambda_fn(t, V, p); % m x n
-        if n_RJ > 0 && n_VF > 0 && any(dVF_dt ~= 0)
-            grand_lamb_VF = dlam_full(is_jump_rxn, is_flowing);
-            beta = (grand_lamb_VF * dVF_dt).';
-        else
-            beta = zeros(1, n_RJ);
-        end
+        beta = jsf_clock_beta(dlam_full, dVF_dt, is_flowing, is_jump_rxn);
 
         % Steps 3 & 4: Provisional jump clocks & earliest jump time
-        J_active = J(is_jump_rxn);
-        if n_RJ > 0
-            J_prov = J_active - (lam_J .* dt + 0.5 * beta .* (dt^2));
-        else
-            J_prov = zeros(1, 0);
-        end
-
-        dtau_jump = inf;
-        r_star = 0;
-
-        if n_RJ > 0 && any(J_prov <= 0)
-            jump_idx = find(is_jump_rxn);
-
-            for a = 1:n_RJ
-                if J_prov(a) <= 0
-                    b_k = beta(a);
-                    l_k = lam_J(a);
-                    J_k = J_active(a);
-
-                    if abs(b_k) < 1e-12
-                        if l_k > 0
-                            tau_k = J_k / l_k;
-                        else
-                            tau_k = inf;
-                        end
-                    else
-                        discriminant = l_k^2 + 2 * b_k * J_k;
-                        if discriminant >= 0
-                            tau_k = (2 * J_k) / (l_k + sqrt(discriminant));
-                        else
-                            tau_k = inf;
-                        end
-                    end
-
-                    if tau_k >= 0 && tau_k < dtau_jump
-                        dtau_jump = tau_k;
-                        r_star = jump_idx(a);
-                    end
-                end
-            end
-        end
+        [dtau_jump, r_star] = jsf_next_jump(J, lam_J, beta, dt, is_jump_rxn);
 
         % Steps 5 & 6: Provisional flow integration & earliest threshold crossing
         dt_check = min(dt, dtau_jump);
-        dtau_switch = inf;
-        i_star = 0;
-
-        if n_VF > 0 && any(dVF_dt < 0)
-            flow_idx = find(is_flowing);
-            VF_curr = V(flow_idx);
-            Omega_F = Omega(is_flowing);
-
-            VF_prov = VF_curr + dVF_dt * dt_check;
-            crossed = (VF_prov <= Omega_F) & (dVF_dt < 0);
-
-            if any(crossed)
-                tau_all = inf(n_VF, 1);
-                tau_all(crossed) = (Omega_F(crossed) - VF_curr(crossed)) ./ dVF_dt(crossed);
-
-                [min_tau, local_idx] = min(tau_all);
-                if min_tau >= 0 && min_tau < dtau_switch
-                    dtau_switch = min_tau;
-                    i_star = flow_idx(local_idx);
-                end
-            end
-        end
+        [dtau_switch, i_star] = jsf_switch_time(V, dVF_dt, is_flowing, Omega, dt_check);
 
         [dtau, event_idx] = min([dt, dtau_jump, dtau_switch]);
 
@@ -187,29 +105,14 @@ function [t_hist, V_hist, V_tout] = simulate_JSF(model)
             regime_changed = true;
 
         elseif event_idx == 2
-            type1_mask = (~is_flowing) & (V > Omega);
-            if any(type1_mask)
-                is_flowing(type1_mask) = true;
-                regime_changed = true;
-            end
-
-            type3_mask = is_flowing & (V <= Omega);
-            if any(type3_mask)
-                v_sub = V(type3_mask);
-                v_floor = floor(v_sub);
-                frac = v_sub - v_floor;
-
-                V(type3_mask) = v_floor + (rand(size(v_sub)) < frac);
-                is_flowing(type3_mask) = false;
-                regime_changed = true;
-            end
+            [V, is_flowing, regime_changed] = jsf_switch_after_jump(V, is_flowing, Omega);
         end
 
         if regime_changed
             old_is_jump_rxn = is_jump_rxn;
             if any(~is_flowing)
-                dlam_post = dlambda_fn(t + dtau, V, p); % Re-evaluate Jacobian at new state
-                is_jump_rxn = any((eta(~is_flowing, :) ~= 0) | (dlam_post(:, ~is_flowing).' ~= 0), 1);
+                dlam_post = dlambda_fn(t + dtau, V, p);
+                is_jump_rxn = jsf_partition(eta, dlam_post, is_flowing);
             else
                 is_jump_rxn = false(1, m);
             end
