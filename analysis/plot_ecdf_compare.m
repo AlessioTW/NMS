@@ -22,6 +22,7 @@ if isnumeric(samples)
 elseif iscell(samples)
     samples_cell = samples(:);
     K = numel(samples_cell);
+end
 
 % Normalize labels into a column cellstr
 labels_cell = cellstr(string(labels(:)));

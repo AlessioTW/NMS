@@ -1,0 +1,7 @@
+# MATLAB autosave and compiled files
+*.asv
+*.m~
+*.mex*
+
+# Python cache
+__pycache__/

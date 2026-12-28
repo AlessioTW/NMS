@@ -22,6 +22,7 @@ labels_cell = cellstr(string(labels(:)));
 % x axis is optional
 if isempty(x)
     x = (1:P)';
+end
 
 line_styles = {'-', '--', ':', '-.'};
 markers     = {'o', 's', '^', 'd', 'v', '>'};

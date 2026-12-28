@@ -21,9 +21,10 @@ if isscalar(x0)
     x0_vec = repmat(x0, n, 1);
 elseif numel(x0) == n
     x0_vec = x0;
+end
 
 % Species names
-speecies = cellstr(compose('S%d', 1:n));
+species = reshape(cellstr(compose('S%d', 1:n)), 1, []);
 
 % Build n * (n - 1) reactions, S_i -> S_j (with i ~= j)
 m = n * (n - 1);
