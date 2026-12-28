@@ -97,16 +97,14 @@ save('results/exp01.mat', 'models', 'names', 'labels', 'v', 'share', 'ks_D', 'ks
      'p_exact', 'nrun', 'T', 'step');
 
 % empirical distribution functions, one panel per model
+ecdf_colors = vertcat(meths{:, 4});
 figure('Position', [50 50 1200 750]);
 tiledlayout(2, 2, 'TileSpacing', 'compact');
 for k = 1:nk
     nexttile;
     hold on
-    for j = 1:nm
-        x = v(~isnan(v(:, j, k)), j, k);
-        stairs(sort(x), (1:numel(x)) / numel(x), meths{j, 5}, 'Color', meths{j, 4}, ...
-               'LineWidth', 1.3, 'DisplayName', labels{j});
-    end
+    h = plot_ecdf_compare(v(:, :, k), labels, meths(:, 5), ecdf_colors, false);
+    set(h, 'LineWidth', 1.3);
     if strcmp(models{k}, 'death')
         plot(t, exact, 'r:', 'LineWidth', 1.8, 'DisplayName', 'exact');
         lg = legend('Orientation', 'horizontal');

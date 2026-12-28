@@ -72,15 +72,11 @@ styles = {
     'RSSA',            [0.5 0.5 0.5],    '--s'
     };
 figure('Position', [100 100 900 600]);
-for j = 1:nm
-    errorbar(pop, T_mean(j, :), T_ci(j, :), styles{j, 3}, 'Color', styles{j, 2}, ...
-             'LineWidth', 1.2, 'DisplayName', labels{j});
-    hold on
-end
-set(gca, 'XScale', 'log', 'YScale', 'log');
+h = plot_timing(T_mean.', labels, pop(:), T_ci.', styles(:, 3), ...
+                vertcat(styles{:, 2}), false);
+set(h, 'LineWidth', 1.2);
 xlabel('population size N_0');
 ylabel('mean CPU time per run (s)');
 title('SIRS, 4 years');
 legend('Location', 'eastoutside');
-grid on
 exportgraphics(gcf, 'results/exp06.png');

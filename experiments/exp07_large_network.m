@@ -76,18 +76,15 @@ figure('Position', [50 50 1400 750]);
 tiledlayout(2, 3, 'TileSpacing', 'loose');
 for a = 1:2
     nexttile;
-    for j = 1:nm
-        loglog(m, cpu(j, :, a), meths{j, 4}, 'Color', meths{j, 3}, 'LineWidth', 1.2, ...
-               'DisplayName', labels{j});
-        hold on
-    end
-    hold off
+    h = plot_timing(squeeze(cpu(:, :, a)).', labels, m(:), [], meths(:, 4), ...
+                    vertcat(meths{:, 3}), false);
+    set(h, 'LineWidth', 1.2);
     xlabel('reactions');
     ylabel('mean time per run (s)');
     title(sprintf('x_0 = %d', x0s(a)), 'FontWeight', 'normal');
     grid on
     if a == 2
-        lg = legend('Orientation', 'horizontal');
+        lg = legend(h, labels, 'Orientation', 'horizontal');
         lg.Layout.Tile = 'south';
     end
 
