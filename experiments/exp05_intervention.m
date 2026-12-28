@@ -86,7 +86,7 @@ for j = 1:2
     if j == 1
         simfun = @ssa_direct;
         label = 'SSA';
-        popts = struct();
+        popts = struct('max_cpu', Inf);
     else
         simfun = @jsf_simulate;
         label = 'JSF';

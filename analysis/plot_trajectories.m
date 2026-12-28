@@ -16,7 +16,7 @@ end
 hold on;
 h = gobjects(n,1);
 for i = 1:n
-    q = squeeze(prctile(X(i,:,:), [10 50 90], 3));
+    q = squeeze(prctile(X(i,:,:), [10 50 90], 3)).';
     t = trajs(1).t;
     fill([t fliplr(t)], [q(1,:) fliplr(q(3,:))], 0.8*[1 1 1], ...
         'EdgeColor','none','FaceAlpha',0.35,'HandleVisibility','off');

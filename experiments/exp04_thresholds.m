@@ -68,9 +68,10 @@ for j = 1:nt
     S = run_ensemble(T{j, 3}, model, o, nrun, 1 + 1e5 * j, @summary_stats_sirs);
     P(j, :) = class_shares(S);
     err_class(j) = max(abs(P(j, :) - P_ssa));
-    r = compare_distributions(peak_ssa, [S(~strcmp({S.outcome}, 'early')).peak_value]);
+    peak = [S(~strcmp({S.outcome}, 'early')).peak_value];
+    r = compare_distributions(peak_ssa, peak);
     err_peak(j) = r.ks_D;
-    sd_peak(j) = r.std(2);
+    sd_peak(j) = std(peak);
     cpu(j) = mean([S.cpu]);
     fprintf('%-6s %-14s early %5.1f%%  fadeout %5.1f%%  endemic %5.1f%%   error: classes %.3f  peak %.3f   sd of the peak %.0f   %.2f s\n', ...
             T{j, 1}, T{j, 2}, 100 * P(j, :), err_class(j), err_peak(j), sd_peak(j), cpu(j));

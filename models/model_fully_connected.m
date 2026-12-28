@@ -21,6 +21,7 @@ if isscalar(x0)
     x0_vec = repmat(x0, n, 1);
 elseif numel(x0) == n
     x0_vec = x0;
+end
 
 % Species names
 species = reshape(cellstr(compose('S%d', 1:n)), 1, []);
